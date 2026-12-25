@@ -3,10 +3,13 @@ using System.Runtime.InteropServices;
 using BadgeSmith.Agent;
 using BadgeSmith.Core;
 
-if (args.Length < 1 || !uint.TryParse(args[0], out var appId) || appId == 0)
+uint appId = 0;
+var accountOnly = args.Length > 0 && args[0] == "account";
+if (!accountOnly && (args.Length < 1 || !uint.TryParse(args[0], out appId) || appId == 0))
 {
     Console.Error.WriteLine("Uso: BadgeSmith.Agent <appId> [--seconds N] [--parent-pid PID] [--stdin-control] [--steam-id ID]");
     Console.Error.WriteLine("     BadgeSmith.Agent <appId> achievements list|unlock|lock [API...] [--language <idioma>]");
+    Console.Error.WriteLine("     BadgeSmith.Agent account [--steam-id ID]");
     return (int)AgentExitCode.InvalidArguments;
 }
 
@@ -18,7 +21,7 @@ var language = "english";
 string? achievementsAction = null;
 var apiNames = new List<string>();
 var first = 1;
-if (args.Length > 2 && args[1] == "achievements" && args[2] is "list" or "unlock" or "lock")
+if (!accountOnly && args.Length > 2 && args[1] == "achievements" && args[2] is "list" or "unlock" or "lock")
 {
     achievementsAction = args[2];
     first = 3;
@@ -60,8 +63,17 @@ if (libraryPath is null)
     return (int)AgentExitCode.SteamNotInstalled;
 }
 
-NativeEnvironment.Set("SteamAppId", appId.ToString());
-NativeEnvironment.Set("SteamGameId", appId.ToString());
+if (accountOnly)
+{
+    NativeEnvironment.Unset("SteamAppId");
+    NativeEnvironment.Unset("SteamGameId");
+}
+else
+{
+    NativeEnvironment.Set("SteamAppId", appId.ToString());
+    NativeEnvironment.Set("SteamGameId", appId.ToString());
+}
+
 SteamClientLibrary.AddDependencyFolder(libraryPath);
 
 SteamClient opened;
@@ -86,6 +98,12 @@ if (!client.Connect())
 {
     if (SteamInstall.IsRunning())
     {
+        if (accountOnly)
+        {
+            Console.Error.WriteLine("ERRO a Steam não está logada.");
+            return (int)AgentExitCode.SteamNotLoggedOn;
+        }
+
         Console.Error.WriteLine($"ERRO a Steam recusou o jogo {appId}: ele não está disponível para esta conta.");
         return (int)AgentExitCode.GameNotAvailable;
     }
@@ -108,6 +126,11 @@ if (expectedSteamId is { } expected && client.GetSteamId() is { } loggedSteamId 
 {
     Console.Error.WriteLine($"ERRO a Steam está logada na conta {loggedSteamId}, mas a sessão web é da conta {expected}.");
     return (int)AgentExitCode.WrongAccount;
+}
+
+if (accountOnly)
+{
+    return (int)AgentExitCode.Stopped;
 }
 
 var steamAppId = client.GetAppId();

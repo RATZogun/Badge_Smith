@@ -7,7 +7,6 @@ public sealed class AgentLauncher(string agentPath, ulong? steamId = null) : IAg
     private static readonly TimeSpan ReadyTimeout = TimeSpan.FromSeconds(15);
     private static readonly TimeSpan StopTimeout = TimeSpan.FromSeconds(5);
     private static readonly TimeSpan ProbeTimeout = TimeSpan.FromSeconds(20);
-    private const uint ProbeAppId = 480;
 
     private readonly List<Process> _running = [];
 
@@ -142,7 +141,7 @@ public sealed class AgentLauncher(string agentPath, ulong? steamId = null) : IAg
         {
             StartInfo = new ProcessStartInfo(agentPath)
             {
-                ArgumentList = { ProbeAppId.ToString(), "--seconds", "1", "--parent-pid", Environment.ProcessId.ToString() },
+                ArgumentList = { "account" },
                 RedirectStandardOutput = true,
                 RedirectStandardError = true,
                 UseShellExecute = false,
