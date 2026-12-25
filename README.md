@@ -6,7 +6,8 @@ Farma cartas colecionáveis da Steam e desbloqueia ou bloqueia conquistas, para 
 
 Baixe o pacote do seu sistema na página de [Releases](https://github.com/RATZogun/Badge_Smith/releases), extraia e
 abra o `BadgeSmith` (no Windows, `BadgeSmith.exe`). Os pacotes já trazem o .NET, o agente e a linha de comando, então
-não precisa instalar mais nada além da Steam.
+no Windows não precisa instalar mais nada além da Steam. No Linux, o login também precisa da `libsecret` e de um cofre
+compatível com o Secret Service (GNOME Keyring ou KWallet).
 
 - **Windows**: `BadgeSmith-<versão>-win-x64.zip`
 - **Linux**: `BadgeSmith-<versão>-linux-x64.tar.gz` (extraia com `tar -xzf` para manter os executáveis com permissão
@@ -47,7 +48,14 @@ O app tem três abas:
 - **Configurações**: horas antes de dropar, jogos ao mesmo tempo e tema claro, escuro ou do sistema. Ficam em
   `settings.json`, na pasta `BadgeSmith` dentro de `~/.config` (Linux) ou `%APPDATA%` (Windows).
 
-A linha de comando continua disponível:
+A linha de comando continua disponível. No pacote baixado, rode na pasta extraída:
+
+```bash
+./BadgeSmith.Cli login        # Linux
+.\BadgeSmith.Cli.exe login    # Windows
+```
+
+A partir do código:
 
 ```bash
 dotnet run --project src/BadgeSmith.Cli -- login   # QR code no terminal
