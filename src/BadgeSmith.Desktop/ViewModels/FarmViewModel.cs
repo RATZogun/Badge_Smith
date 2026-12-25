@@ -25,9 +25,9 @@ public partial class FarmViewModel : ObservableObject, IDisposable
     private readonly Func<AgentLauncher> _createLauncher;
     private readonly SettingsService _settings;
     private readonly Action<string>? _sessionExpired;
+    private readonly Dictionary<uint, int> _knownDrops = [];
     private CancellationTokenSource? _cancel;
     private bool _stopRequested;
-    private int _newDrops;
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(IsIdle), nameof(IsRunning), nameof(IsPaused))]
@@ -90,10 +90,14 @@ public partial class FarmViewModel : ObservableObject, IDisposable
         switch (farmEvent)
         {
             case FarmEvent.Scanned scanned:
-                _newDrops += scanned.NewDrops;
                 UpdateGames(scanned.WithDrops);
                 UpdateLimitedWarning();
                 Summary = $"{scanned.GamesWithDrops} jogo(s) com {scanned.TotalDrops} carta(s) a dropar.";
+                if (scanned.NewDrops > 0)
+                {
+                    Write($"{scanned.NewDrops} carta(s) nova(s) dropada(s).");
+                }
+
                 break;
             case FarmEvent.Farming farming:
                 var until = DateTime.Now + farming.Step.Duration;
@@ -103,7 +107,7 @@ public partial class FarmViewModel : ObservableObject, IDisposable
                     game.Status = farming.Started.Contains(game.AppId) ? $"Jogando {mode} até {until:HH:mm}" : Waiting;
                 }
 
-                Write($"Jogando {farming.Started.Count} jogo(s) {mode} por {farming.Step.Duration.TotalMinutes:0} min.{TakeNewDrops()}");
+                Write($"Jogando {farming.Started.Count} jogo(s) {mode} por {farming.Step.Duration.TotalMinutes:0} min.");
                 break;
             case FarmEvent.GameSkipped skipped:
                 if (Find(skipped.AppId) is { } skippedGame)
@@ -124,7 +128,7 @@ public partial class FarmViewModel : ObservableObject, IDisposable
                 Summary = finished.Skipped.Count == 0
                     ? "Todas as cartas foram dropadas."
                     : $"Fim: {finished.Skipped.Count} jogo(s) pulado(s) ainda têm cartas.";
-                Write($"{Summary}{TakeNewDrops()}");
+                Write(Summary);
                 break;
         }
     }
@@ -162,6 +166,11 @@ public partial class FarmViewModel : ObservableObject, IDisposable
     [RelayCommand(CanExecute = nameof(CanStart))]
     private async Task StartAsync()
     {
+        if (State == FarmState.Idle)
+        {
+            _knownDrops.Clear();
+        }
+
         _stopRequested = false;
         _cancel = new CancellationTokenSource();
         State = FarmState.Running;
@@ -176,7 +185,7 @@ public partial class FarmViewModel : ObservableObject, IDisposable
         try
         {
             await using var launcher = _createLauncher();
-            var runner = new FarmRunner(_scan, launcher, _settings.Current.ToFarmOptions());
+            var runner = new FarmRunner(_scan, launcher, _settings.Current.ToFarmOptions(), _knownDrops);
             await runner.RunAsync(e =>
             {
                 Apply(e);
@@ -332,13 +341,6 @@ public partial class FarmViewModel : ObservableObject, IDisposable
     {
         var pending = Games.Where(g => !g.IsBlacklisted).ToList();
         return $"{pending.Count} jogo(s) com {pending.Sum(g => g.RemainingDrops)} carta(s) a dropar.";
-    }
-
-    private string TakeNewDrops()
-    {
-        var newDrops = _newDrops;
-        _newDrops = 0;
-        return newDrops > 0 ? $" {newDrops} carta(s) nova(s) dropada(s)." : "";
     }
 
     private FarmGameViewModel? Find(uint appId) => Games.FirstOrDefault(g => g.AppId == appId);

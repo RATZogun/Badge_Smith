@@ -61,15 +61,34 @@ public sealed class FarmViewModelTests : IDisposable
 
         farm.Apply(new FarmEvent.Scanned(withDrops, withDrops, 2));
         farm.Apply(farming);
-        Assert.EndsWith("Jogando 1 jogo(s) em lote por 6 min. 2 carta(s) nova(s) dropada(s).", farm.Log[0]);
-
         farm.Apply(new FarmEvent.Scanned(withDrops, withDrops));
         farm.Apply(farming);
-        Assert.EndsWith("Jogando 1 jogo(s) em lote por 6 min.", farm.Log[0]);
-
         farm.Apply(new FarmEvent.Scanned([], [], 1));
         farm.Apply(new FarmEvent.Finished([]));
-        Assert.EndsWith("Todas as cartas foram dropadas. 1 carta(s) nova(s) dropada(s).", farm.Log[0]);
+
+        Assert.Collection(
+            farm.Log.Reverse(),
+            line => Assert.EndsWith("] 2 carta(s) nova(s) dropada(s).", line),
+            line => Assert.EndsWith("] Jogando 1 jogo(s) em lote por 6 min.", line),
+            line => Assert.EndsWith("] Jogando 1 jogo(s) em lote por 6 min.", line),
+            line => Assert.EndsWith("] 1 carta(s) nova(s) dropada(s).", line),
+            line => Assert.EndsWith("] Todas as cartas foram dropadas.", line));
+    }
+
+    [Theory]
+    [InlineData(FarmState.Paused, true)]
+    [InlineData(FarmState.Idle, false)]
+    public async Task CountsTheCardsDroppedWhilePausedButNotWhileStopped(FarmState state, bool counted)
+    {
+        var scans = new Queue<IReadOnlyList<Badge>>([[new Badge(10, "A", 3, 5)], [new Badge(10, "A", 1, 5)]]);
+        var farm = new FarmViewModel(_ => Task.FromResult(scans.Dequeue()), () => new AgentLauncher(Path.Combine(_folder, "agente-inexistente")), _settings);
+        await farm.StartCommand.ExecuteAsync(null);
+
+        farm.State = state;
+        await farm.StartCommand.ExecuteAsync(null);
+
+        Assert.Empty(scans);
+        Assert.Equal(counted, farm.Log.Any(line => line.EndsWith("] 2 carta(s) nova(s) dropada(s).", StringComparison.Ordinal)));
     }
 
     [Fact]
