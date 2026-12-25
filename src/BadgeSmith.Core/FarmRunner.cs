@@ -23,15 +23,17 @@ public abstract record FarmEvent
 public sealed class FarmRunner(
     Func<CancellationToken, Task<IReadOnlyList<Badge>>> scan,
     IAgentLauncher launcher,
-    FarmOptions options)
+    FarmOptions options,
+    Dictionary<uint, int>? knownDrops = null)
 {
+    private readonly Dictionary<uint, int> _knownDrops = knownDrops ?? [];
+
     public async Task RunAsync(Action<FarmEvent> onEvent, CancellationToken cancellationToken)
     {
         var scanRetry = options.MinRetry;
         var steamRetry = options.MinRetry;
         var skipped = new HashSet<uint>();
         var knownHours = new Dictionary<uint, double>();
-        var knownDrops = new Dictionary<uint, int>();
         try
         {
             while (!cancellationToken.IsCancellationRequested)
@@ -57,7 +59,7 @@ public sealed class FarmRunner(
                 var pending = withDrops
                     .Where(b => !options.Blacklist.Contains(b.AppId) && !skipped.Contains(b.AppId))
                     .ToList();
-                onEvent(new FarmEvent.Scanned(withDrops, pending, CountNewDrops(badges, knownDrops)));
+                onEvent(new FarmEvent.Scanned(withDrops, pending, CountNewDrops(badges)));
 
                 FarmStep? step;
                 AgentStartResult result;
@@ -105,14 +107,14 @@ public sealed class FarmRunner(
         }
     }
 
-    private int CountNewDrops(IReadOnlyList<Badge> badges, Dictionary<uint, int> knownDrops)
+    private int CountNewDrops(IReadOnlyList<Badge> badges)
     {
         var newDrops = 0;
         foreach (var game in badges.Where(b => !options.Blacklist.Contains(b.AppId)).GroupBy(b => b.AppId))
         {
             var remaining = game.Max(b => b.RemainingDrops);
-            newDrops += Math.Max(0, knownDrops.GetValueOrDefault(game.Key) - remaining);
-            knownDrops[game.Key] = remaining;
+            newDrops += Math.Max(0, _knownDrops.GetValueOrDefault(game.Key) - remaining);
+            _knownDrops[game.Key] = remaining;
         }
 
         return newDrops;

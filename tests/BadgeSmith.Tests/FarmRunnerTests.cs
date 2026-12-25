@@ -100,6 +100,20 @@ public class FarmRunnerTests
     }
 
     [Fact]
+    public async Task CountsTheCardsDroppedSinceAnEarlierRun()
+    {
+        var knownDrops = new Dictionary<uint, int> { [1] = 3 };
+        var events = new List<FarmEvent>();
+
+        await RunWithTimeout(
+            new FarmRunner(_ => Task.FromResult<IReadOnlyList<Badge>>([new Badge(1, "A", 0, 3)]), new FakeLauncher(), Options, knownDrops),
+            events);
+
+        Assert.Equal(3, Assert.Single(events.OfType<FarmEvent.Scanned>()).NewDrops);
+        Assert.Equal(0, knownDrops[1]);
+    }
+
+    [Fact]
     public async Task FinishesWhenNothingIsLeft()
     {
         var events = new List<FarmEvent>();
