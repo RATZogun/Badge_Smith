@@ -62,6 +62,7 @@ if (libraryPath is null)
 
 NativeEnvironment.Set("SteamAppId", appId.ToString());
 NativeEnvironment.Set("SteamGameId", appId.ToString());
+SteamClientLibrary.AddDependencyFolder(libraryPath);
 
 SteamClient opened;
 try
