@@ -1,9 +1,22 @@
+using System.Runtime.InteropServices;
 using Microsoft.Win32;
 
 namespace BadgeSmith.Agent;
 
-internal static class SteamClientLibrary
+internal static partial class SteamClientLibrary
 {
+    public static void AddDependencyFolder(string libraryPath)
+    {
+        if (OperatingSystem.IsWindows() && Path.GetDirectoryName(libraryPath) is { } folder)
+        {
+            SetDllDirectory(folder);
+        }
+    }
+
+    [LibraryImport("kernel32", EntryPoint = "SetDllDirectoryW", StringMarshalling = StringMarshalling.Utf16)]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    private static partial bool SetDllDirectory(string path);
+
     public static string? FindPath()
     {
         if (OperatingSystem.IsWindows())
