@@ -30,6 +30,7 @@ public sealed class AgentLauncher(string agentPath, ulong? steamId = null) : IAg
                     RedirectStandardOutput = true,
                     RedirectStandardError = true,
                     UseShellExecute = false,
+                    CreateNoWindow = true,
                 },
             };
             if (steamId is { } id)
@@ -145,6 +146,7 @@ public sealed class AgentLauncher(string agentPath, ulong? steamId = null) : IAg
                 RedirectStandardOutput = true,
                 RedirectStandardError = true,
                 UseShellExecute = false,
+                CreateNoWindow = true,
             },
         };
         if (steamId is { } id)

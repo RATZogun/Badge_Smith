@@ -27,6 +27,7 @@ public sealed class AgentAchievementClient(string agentPath, ulong? steamId = nu
             RedirectStandardOutput = true,
             RedirectStandardError = true,
             UseShellExecute = false,
+            CreateNoWindow = true,
         };
         foreach (var argument in arguments)
         {
