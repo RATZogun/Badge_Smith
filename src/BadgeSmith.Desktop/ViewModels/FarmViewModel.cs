@@ -27,6 +27,7 @@ public partial class FarmViewModel : ObservableObject, IDisposable
     private readonly Action<string>? _sessionExpired;
     private CancellationTokenSource? _cancel;
     private bool _stopRequested;
+    private int _newDrops;
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(IsIdle), nameof(IsRunning), nameof(IsPaused))]
@@ -89,6 +90,7 @@ public partial class FarmViewModel : ObservableObject, IDisposable
         switch (farmEvent)
         {
             case FarmEvent.Scanned scanned:
+                _newDrops += scanned.NewDrops;
                 UpdateGames(scanned.WithDrops);
                 UpdateLimitedWarning();
                 Summary = $"{scanned.GamesWithDrops} jogo(s) com {scanned.TotalDrops} carta(s) a dropar.";
@@ -101,7 +103,7 @@ public partial class FarmViewModel : ObservableObject, IDisposable
                     game.Status = farming.Started.Contains(game.AppId) ? $"Jogando {mode} até {until:HH:mm}" : Waiting;
                 }
 
-                Write($"Jogando {farming.Started.Count} jogo(s) {mode} por {farming.Step.Duration.TotalMinutes:0} min.");
+                Write($"Jogando {farming.Started.Count} jogo(s) {mode} por {farming.Step.Duration.TotalMinutes:0} min.{TakeNewDrops()}");
                 break;
             case FarmEvent.GameSkipped skipped:
                 if (Find(skipped.AppId) is { } skippedGame)
@@ -122,7 +124,7 @@ public partial class FarmViewModel : ObservableObject, IDisposable
                 Summary = finished.Skipped.Count == 0
                     ? "Todas as cartas foram dropadas."
                     : $"Fim: {finished.Skipped.Count} jogo(s) pulado(s) ainda têm cartas.";
-                Write(Summary);
+                Write($"{Summary}{TakeNewDrops()}");
                 break;
         }
     }
@@ -330,6 +332,13 @@ public partial class FarmViewModel : ObservableObject, IDisposable
     {
         var pending = Games.Where(g => !g.IsBlacklisted).ToList();
         return $"{pending.Count} jogo(s) com {pending.Sum(g => g.RemainingDrops)} carta(s) a dropar.";
+    }
+
+    private string TakeNewDrops()
+    {
+        var newDrops = _newDrops;
+        _newDrops = 0;
+        return newDrops > 0 ? $" {newDrops} carta(s) nova(s) dropada(s)." : "";
     }
 
     private FarmGameViewModel? Find(uint appId) => Games.FirstOrDefault(g => g.AppId == appId);

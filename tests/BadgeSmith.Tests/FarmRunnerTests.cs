@@ -81,6 +81,25 @@ public class FarmRunnerTests
     }
 
     [Fact]
+    public async Task CountsTheCardsDroppedSinceThePreviousScan()
+    {
+        var scans = new Queue<IReadOnlyList<Badge>>(
+        [
+            [new Badge(1, "A", 3, 5), new Badge(2, "B", 2, 5), new Badge(3, "Ignorado", 4, 5)],
+            [new Badge(1, "A", 3, 5), new Badge(2, "B", 2, 5), new Badge(3, "Ignorado", 1, 5)],
+            [new Badge(1, "A", 1, 5)],
+            [new Badge(1, "A", 0, 5), new Badge(2, "B", 0, 5)],
+        ]);
+        var events = new List<FarmEvent>();
+
+        await RunWithTimeout(
+            new FarmRunner(_ => Task.FromResult(scans.Dequeue()), new FakeLauncher(), Options with { Blacklist = new HashSet<uint> { 3 } }),
+            events);
+
+        Assert.Equal([0, 0, 2, 3], events.OfType<FarmEvent.Scanned>().Select(s => s.NewDrops));
+    }
+
+    [Fact]
     public async Task FinishesWhenNothingIsLeft()
     {
         var events = new List<FarmEvent>();
