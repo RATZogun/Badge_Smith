@@ -197,7 +197,7 @@ void Report(FarmEvent e)
     var now = DateTime.Now.ToString("HH:mm:ss");
     Console.WriteLine(e switch
     {
-        FarmEvent.Scanned s => $"[{now}] {s.GamesWithDrops} jogo(s), {s.TotalDrops} carta(s) a dropar",
+        FarmEvent.Scanned s => $"[{now}] {s.GamesWithDrops} jogo(s), {s.TotalDrops} carta(s) a dropar{(s.NewDrops > 0 ? $", {s.NewDrops} nova(s) dropada(s)" : "")}",
         FarmEvent.Farming f => $"[{now}] {f.Step.Mode}: {string.Join(", ", f.Step.Games.Where(g => f.Started.Contains(g.AppId)).Select(g => g.Name))} por {f.Step.Duration.TotalMinutes:0} min",
         FarmEvent.GameSkipped s => $"[{now}] Jogo {s.AppId} ignorado nesta sessão: {s.Reason}",
         FarmEvent.SteamUnavailable s => $"[{now}] Steam indisponível ({s.Reason}); farm pausado, nova tentativa em {s.RetryIn.TotalSeconds:0} s",

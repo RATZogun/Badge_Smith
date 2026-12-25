@@ -2,7 +2,7 @@ namespace BadgeSmith.Core;
 
 public abstract record FarmEvent
 {
-    public sealed record Scanned(IReadOnlyList<Badge> WithDrops, IReadOnlyList<Badge> Pending) : FarmEvent
+    public sealed record Scanned(IReadOnlyList<Badge> WithDrops, IReadOnlyList<Badge> Pending, int NewDrops = 0) : FarmEvent
     {
         public int GamesWithDrops => Pending.Count;
 
@@ -31,6 +31,7 @@ public sealed class FarmRunner(
         var steamRetry = options.MinRetry;
         var skipped = new HashSet<uint>();
         var knownHours = new Dictionary<uint, double>();
+        var knownDrops = new Dictionary<uint, int>();
         try
         {
             while (!cancellationToken.IsCancellationRequested)
@@ -56,7 +57,7 @@ public sealed class FarmRunner(
                 var pending = withDrops
                     .Where(b => !options.Blacklist.Contains(b.AppId) && !skipped.Contains(b.AppId))
                     .ToList();
-                onEvent(new FarmEvent.Scanned(withDrops, pending));
+                onEvent(new FarmEvent.Scanned(withDrops, pending, CountNewDrops(badges, knownDrops)));
 
                 FarmStep? step;
                 AgentStartResult result;
@@ -102,6 +103,19 @@ public sealed class FarmRunner(
         catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
         {
         }
+    }
+
+    private int CountNewDrops(IReadOnlyList<Badge> badges, Dictionary<uint, int> knownDrops)
+    {
+        var newDrops = 0;
+        foreach (var game in badges.Where(b => !options.Blacklist.Contains(b.AppId)).GroupBy(b => b.AppId))
+        {
+            var remaining = game.Max(b => b.RemainingDrops);
+            newDrops += Math.Max(0, knownDrops.GetValueOrDefault(game.Key) - remaining);
+            knownDrops[game.Key] = remaining;
+        }
+
+        return newDrops;
     }
 
     private TimeSpan Next(TimeSpan retry) => TimeSpan.FromTicks(Math.Min(retry.Ticks * 2, options.MaxRetry.Ticks));

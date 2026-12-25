@@ -53,6 +53,26 @@ public sealed class FarmViewModelTests : IDisposable
     }
 
     [Fact]
+    public void LogsTheNewCardsOnlyWhenSomeWereDropped()
+    {
+        var farm = NewFarm();
+        Badge[] withDrops = [new(10, "A", 3, 0.5)];
+        var farming = new FarmEvent.Farming(new FarmStep(FarmMode.Batch, withDrops, TimeSpan.FromMinutes(6)), [10]);
+
+        farm.Apply(new FarmEvent.Scanned(withDrops, withDrops, 2));
+        farm.Apply(farming);
+        Assert.EndsWith("Jogando 1 jogo(s) em lote por 6 min. 2 carta(s) nova(s) dropada(s).", farm.Log[0]);
+
+        farm.Apply(new FarmEvent.Scanned(withDrops, withDrops));
+        farm.Apply(farming);
+        Assert.EndsWith("Jogando 1 jogo(s) em lote por 6 min.", farm.Log[0]);
+
+        farm.Apply(new FarmEvent.Scanned([], [], 1));
+        farm.Apply(new FarmEvent.Finished([]));
+        Assert.EndsWith("Todas as cartas foram dropadas. 1 carta(s) nova(s) dropada(s).", farm.Log[0]);
+    }
+
+    [Fact]
     public void SavesTheBlacklistWhenAGameIsToggled()
     {
         var farm = NewFarm();
