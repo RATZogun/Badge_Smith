@@ -2,8 +2,15 @@
 
 Farma cartas colecionáveis da Steam e desbloqueia ou bloqueia conquistas, para Windows e Linux.
 
-> Em desenvolvimento: o app desktop já faz login, farm de cartas e edição de conquistas; os pacotes de instalação vêm
-> nas próximas etapas.
+## Baixar
+
+Baixe o pacote do seu sistema na página de [Releases](https://github.com/RATZogun/Badge_Smith/releases), extraia e
+abra o `BadgeSmith` (no Windows, `BadgeSmith.exe`). Os pacotes já trazem o .NET, o agente e a linha de comando, então
+não precisa instalar mais nada além da Steam.
+
+- **Windows**: `BadgeSmith-<versão>-win-x64.zip`
+- **Linux**: `BadgeSmith-<versão>-linux-x64.tar.gz` (extraia com `tar -xzf` para manter os executáveis com permissão
+  de execução)
 
 ## Como funciona
 
@@ -21,7 +28,7 @@ Farma cartas colecionáveis da Steam e desbloqueia ou bloqueia conquistas, para 
 
 ## Requisitos
 
-- [.NET 10 SDK](https://dotnet.microsoft.com/download)
+- [.NET 10 SDK](https://dotnet.microsoft.com/download), só para compilar a partir do código
 - Steam instalada, aberta e logada na mesma conta do login do Badge Smith
 - No Linux, um cofre compatível com o Secret Service (GNOME Keyring ou KWallet) e a `libsecret`
 
