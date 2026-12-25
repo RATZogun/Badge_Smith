@@ -13,6 +13,18 @@ internal static partial class NativeEnvironment
         }
     }
 
+    public static void Unset(string name)
+    {
+        Environment.SetEnvironmentVariable(name, null);
+        if (!OperatingSystem.IsWindows() && UnsetEnv(name) != 0)
+        {
+            throw new InvalidOperationException($"unsetenv falhou para {name}.");
+        }
+    }
+
     [LibraryImport("libc", EntryPoint = "setenv", StringMarshalling = StringMarshalling.Utf8)]
     private static partial int SetEnv(string name, string value, int overwrite);
+
+    [LibraryImport("libc", EntryPoint = "unsetenv", StringMarshalling = StringMarshalling.Utf8)]
+    private static partial int UnsetEnv(string name);
 }
